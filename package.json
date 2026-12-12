@@ -1,0 +1,22 @@
+{
+  "name": "omp-provider",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "IBM Carbon 风格的 omp 提供商配置页",
+  "bin": {
+    "omp-provider": "./bin/omp-provider.js"
+  },
+  "omp": {
+    "extensions": ["./extension.js"]
+  },
+  "scripts": {
+    "start": "bun bin/omp-provider.js",
+    "check": "node --check server.js && node --check lib/store.js && node --check lib/cli.js && node --check public/app.js"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.19",
+    "xe-utils": "^3.7.9",
+    "yaml": "^2.8.1"
+  }
+}
