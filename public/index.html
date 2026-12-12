@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OMP 提供商配置</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="shell-header">
+    <div class="brand">
+      <span class="brand-mark">OMP</span>
+      <span class="brand-rule" aria-hidden="true"></span>
+      <span class="brand-product">提供商配置</span>
+    </div>
+    <div class="header-meta">
+      <span class="tag tag-blue">本地</span>
+      <span id="header-agent" class="header-path"></span>
+    </div>
+  </header>
+
+  <div class="shell-body">
+    <nav class="rail" aria-label="配置分区">
+      <div class="rail-label">配置</div>
+      <button class="rail-item is-active" data-panel="providers" type="button">提供商</button>
+      <button class="rail-item" data-panel="roles" type="button">模型角色</button>
+      <button class="rail-item" data-panel="files" type="button">原始文件</button>
+      <button class="rail-item" data-panel="validate" type="button">校验</button>
+      <div class="rail-spacer"></div>
+      <div class="rail-foot">
+        <div class="rail-label">Agent 目录</div>
+        <code id="rail-agent">~/.omp/agent</code>
+        <p class="rail-note">写入 models.yml 与 config.yml，仅限本机回环访问。</p>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="breadcrumb">OMP / 设置 / <span id="crumb">提供商</span></div>
+
+      <section class="panel" data-panel-section="providers">
+        <div class="page-head">
+          <div>
+            <h1>提供商配置</h1>
+            <p class="lede">添加 OpenAI 兼容提供商、维护模型参数，并设置 omp 默认使用的模型。所有改动直接写入当前 agent 目录。</p>
+          </div>
+          <div class="page-actions">
+            <button id="btn-refresh" class="btn btn-tertiary" type="button">刷新</button>
+            <button id="btn-new" class="btn btn-primary" type="button">新建提供商</button>
+          </div>
+        </div>
+
+        <div class="workbench">
+          <section class="card provider-card">
+            <div class="card-head">
+              <h2>提供商</h2>
+              <span id="provider-count" class="tag">0</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>提供商</th>
+                    <th>API</th>
+                    <th class="num">模型数</th>
+                    <th>来源</th>
+                  </tr>
+                </thead>
+                <tbody id="provider-rows"></tbody>
+              </table>
+            </div>
+            <div id="provider-empty" class="empty" hidden>尚未发现提供商。新建一个即可开始。</div>
+          </section>
+
+          <section class="card editor-card">
+            <div class="card-head">
+              <h2 id="editor-title">提供商详情</h2>
+              <span id="editor-tag" class="tag">新建</span>
+            </div>
+            <form id="provider-form" class="form" autocomplete="off">
+              <div class="field-grid">
+                <label class="field">
+                  <span>提供商 ID</span>
+                  <input id="f-id" name="id" required spellcheck="false" placeholder="mimo">
+                </label>
+                <label class="field">
+                  <span>API</span>
+                  <select id="f-api" name="api">
+                    <option value="openai-completions">openai-completions</option>
+                    <option value="openai-responses">openai-responses</option>
+                    <option value="anthropic-messages">anthropic-messages</option>
+                    <option value="google-generative-ai">google-generative-ai</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Base URL</span>
+                <input id="f-baseurl" name="baseUrl" spellcheck="false" placeholder="https://api.xiaomimimo.com/v1">
+              </label>
+
+              <div class="field-grid">
+                <label class="field">
+                  <span>API Key</span>
+                  <input id="f-apikey" name="apiKey" spellcheck="false" placeholder="MIMO_API_KEY 或 sk-...">
+                  <small id="f-apikey-hint" class="hint">可填写环境变量名或字面量 Key。</small>
+                </label>
+                <label class="field">
+                  <span>Key 存储方式</span>
+                  <select id="f-apikeymode" name="apiKeyMode">
+                    <option value="env">环境变量</option>
+                    <option value="literal">字面量</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="field-grid">
+                <label class="field">
+                  <span>端点类型（可选）</span>
+                  <input id="f-type" name="type" spellcheck="false" placeholder="sglang、vllm、openrouter…">
+                </label>
+                <label class="field">
+                  <span>认证方式</span>
+                  <select id="f-auth" name="auth">
+                    <option value="apiKey">apiKey</option>
+                    <option value="none">none</option>
+                    <option value="oauth">oauth</option>
+                  </select>
+                </label>
+              </div>
+
+              <details class="advanced">
+                <summary>高级请求选项</summary>
+                <label class="field">
+                  <span>Headers（JSON）</span>
+                  <textarea id="f-headers" name="headers" rows="3" spellcheck="false" placeholder='{"X-Team": "platform"}'></textarea>
+                </label>
+                <label class="field">
+                  <span>Compat（JSON）</span>
+                  <textarea id="f-compat" name="compat" rows="4" spellcheck="false" placeholder='{"thinkingFormat": "zai"}'></textarea>
+                </label>
+              </details>
+
+              <div class="section-head">
+                <div>
+                  <h3>模型</h3>
+                  <p class="hint" id="models-hint">声明该提供商提供的模型 ID。</p>
+                </div>
+                <div class="model-actions">
+                  <button id="btn-fetch-models" class="btn btn-tertiary btn-sm" type="button">自动获取模型</button>
+                  <button id="btn-add-model" class="btn btn-tertiary btn-sm" type="button">添加模型</button>
+                </div>
+              </div>
+
+              <div class="table-wrap model-wrap">
+                <table class="data-table model-table">
+                  <thead>
+                    <tr>
+                      <th>模型 ID</th>
+                      <th>名称</th>
+                      <th class="num">上下文</th>
+                      <th class="num">最大输出</th>
+                      <th>能力</th>
+                      <th class="num">价格 输入 / 输出</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="model-rows"></tbody>
+                </table>
+              </div>
+              <div id="model-empty" class="empty small">尚未声明模型。内置提供商会继承目录中的模型。</div>
+
+              <div id="catalog-models" hidden>
+                <div class="section-head">
+                  <div>
+                    <h3>目录中的模型</h3>
+                    <p class="hint">omp 当前已为该提供商加载的模型，只读。</p>
+                  </div>
+                </div>
+                <div class="table-wrap model-wrap">
+                  <table class="data-table model-table">
+                    <thead>
+                      <tr><th>模型 ID</th><th>名称</th><th class="num">上下文</th><th class="num">最大输出</th><th>思考</th></tr>
+                    </thead>
+                    <tbody id="catalog-model-rows"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">保存提供商</button>
+                <button id="btn-test" class="btn btn-tertiary" type="button">测试连接</button>
+                <button id="btn-delete" class="btn btn-danger-ghost" type="button">删除</button>
+                <button id="btn-disable" class="btn btn-tertiary" type="button" hidden>停用内置提供商</button>
+                <span id="save-state" class="save-state"></span>
+              </div>
+              <p id="provider-note" class="hint form-note" hidden></p>
+              <pre id="test-output" class="output" hidden></pre>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section class="panel" data-panel-section="roles" hidden>
+        <div class="page-head">
+          <div>
+            <h1>模型角色</h1>
+            <p class="lede">指定 omp 日常使用、快速子任务和深度分析分别调用哪个模型。结果写入 config.yml 的 modelRoles。</p>
+          </div>
+        </div>
+        <section class="card">
+          <div class="table-wrap">
+            <table class="data-table roles-table">
+              <thead>
+                <tr><th>角色</th><th>用途</th><th>模型选择器</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>default</code></td>
+                  <td>主 Agent 模型</td>
+                  <td><select id="role-default" data-role="default"></select></td>
+                </tr>
+                <tr>
+                  <td><code>smol</code></td>
+                  <td>快速子任务与轻量工作</td>
+                  <td><select id="role-smol" data-role="smol"></select></td>
+                </tr>
+                <tr>
+                  <td><code>slow</code></td>
+                  <td>深度分析与审查</td>
+                  <td><select id="role-slow" data-role="slow"></select></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-actions">
+            <button id="btn-save-roles" class="btn btn-primary" type="button">保存角色</button>
+            <span id="roles-state" class="save-state"></span>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel" data-panel-section="files" hidden>
+        <div class="page-head">
+          <div>
+            <h1>原始文件</h1>
+            <p class="lede">只读预览，API Key 已脱敏。页面以原子方式写入文件，并保留最近 5 份备份。</p>
+          </div>
+          <div class="page-actions">
+            <button id="btn-reload-files" class="btn btn-tertiary" type="button">重新加载</button>
+          </div>
+        </div>
+        <section class="card">
+          <div class="file-head">
+            <h2>models.yml</h2>
+            <code id="file-models-path"></code>
+          </div>
+          <pre id="file-models" class="file-view"></pre>
+        </section>
+        <section class="card">
+          <div class="file-head">
+            <h2>config.yml</h2>
+            <code id="file-config-path"></code>
+          </div>
+          <pre id="file-config" class="file-view"></pre>
+        </section>
+      </section>
+
+      <section class="panel" data-panel-section="validate" hidden>
+        <div class="page-head">
+          <div>
+            <h1>校验配置</h1>
+            <p class="lede">针对当前 agent 目录运行 <code>omp models --no-extensions</code>，查看 omp 实际能加载出什么。</p>
+          </div>
+          <div class="page-actions">
+            <button id="btn-validate" class="btn btn-primary" type="button">运行校验</button>
+          </div>
+        </div>
+        <section class="card">
+          <div class="validate-head">
+            <h2>结果</h2>
+            <span id="validate-tag" class="tag">未运行</span>
+          </div>
+          <pre id="validate-output" class="output file-view">点击“运行校验”，用 omp 加载当前文件。</pre>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="model-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="model-modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="model-modal-title">自动获取模型</h2>
+          <p id="model-modal-meta" class="hint"></p>
+        </div>
+        <button id="btn-modal-close" class="icon-btn" type="button" data-close-modal title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field compact">
+          <span>搜索</span>
+          <input id="model-search" type="search" placeholder="按模型 ID 或名称过滤" spellcheck="false">
+        </label>
+        <div class="modal-toolbar">
+          <label class="check"><input id="model-select-all" type="checkbox"> 全选</label>
+          <span id="model-selected-count" class="hint"></span>
+        </div>
+        <div id="model-list" class="model-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-modal-cancel" class="btn btn-tertiary" type="button" data-close-modal>取消</button>
+        <button id="btn-modal-add" class="btn btn-primary" type="button">添加所选</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
