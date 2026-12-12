@@ -1,0 +1,20 @@
+#!/bin/sh
+# POSIX launcher: use the Bun runtime embedded in omp, or bun when omp is absent.
+set -eu
+SELF=$0
+while [ -h "$SELF" ]; do
+	LINK=$(readlink "$SELF")
+	case $LINK in
+		/*) SELF=$LINK ;;
+		*) SELF=$(dirname "$SELF")/$LINK ;;
+	esac
+done
+DIR=$(CDPATH= cd "$(dirname "$SELF")" && pwd)
+if command -v omp >/dev/null 2>&1; then
+	BUN_BE_BUN=1 exec omp "$DIR/omp-provider.js" "$@"
+fi
+if command -v bun >/dev/null 2>&1; then
+	exec bun "$DIR/omp-provider.js" "$@"
+fi
+echo "omp-provider: 找不到 omp 或 bun" >&2
+exit 1
